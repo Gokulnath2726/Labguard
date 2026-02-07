@@ -1,0 +1,59 @@
+# Binaries
+*.dll
+*.exe
+*.so
+*.dylib
+bin/
+obj/
+*.o
+*.a
+
+# Logs
+logs/
+*.log
+*.txt
+
+# IDE
+.vs/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+*.user
+*.suo
+*.sln.docstates
+
+# Packages
+.nuget/
+*.nupkg
+*.snupkg
+packages/
+
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+publish/
+PublishProfiles/
+
+# Database
+*.db
+*.mdf
+*.ldf
+*.sqlite
+
+# Dependencies
+node_modules/
+.env
+.env.local
+
+# Temp files
+tmp/
+temp/
+*.tmp
+
+# Test results
+TestResults/
+coverage/

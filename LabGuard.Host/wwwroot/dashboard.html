@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LabGuard - Admin Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr/signalr.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .status-bar {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .online { color: #4CAF50; }
+        .offline { color: #f44336; }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 1200px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th {
+            background: #f5f5f5;
+            padding: 10px;
+            text-align: left;
+            border-bottom: 2px solid #ddd;
+            font-weight: 600;
+            color: #333;
+        }
+
+        td {
+            padding: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        tr:hover {
+            background: #f9f9f9;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-online {
+            background: #c8e6c9;
+            color: #1b5e20;
+        }
+
+        .badge-offline {
+            background: #ffcdd2;
+            color: #b71c1c;
+        }
+
+        .badge-alert {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            background: #667eea;
+            color: white;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button.danger {
+            background: #f44336;
+        }
+
+        button.danger:hover {
+            background: #d32f2f;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 12px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .activity-item {
+            padding: 12px;
+            border-left: 4px solid #f44336;
+            background: #fff5f5;
+            margin-bottom: 10px;
+            border-radius: 4px;
+        }
+
+        .activity-time {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .activity-desc {
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .metric-bar {
+            height: 20px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 5px 0;
+        }
+
+        .metric-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 LabGuard Admin Dashboard</h1>
+            <div class="status-bar">
+                <div class="stat">
+                    <div>
+                        <div class="stat-value online" id="onlineCount">0</div>
+                        <div class="stat-label">Online Devices</div>
+                    </div>
+                </div>
+                <div class="stat">
+                    <div>
+                        <div class="stat-value offline" id="offlineCount">0</div>
+                        <div class="stat-label">Offline Devices</div>
+                    </div>
+                </div>
+                <div class="stat">
+                    <div>
+                        <div class="stat-value" id="alertCount">0</div>
+                        <div class="stat-label">⚠️ Alerts</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="card">
+                <h2>Connected Devices</h2>
+                <div class="button-group">
+                    <button onclick="refreshDevices()">🔄 Refresh</button>
+                    <button class="danger" onclick="powerOffAll()">⚡ Power Off All</button>
+                </div>
+                <div class="error" id="error"></div>
+                <div class="success" id="success"></div>
+                <div id="deviceList" class="loading">Loading devices...</div>
+            </div>
+
+            <div class="card">
+                <h2>Recent Alerts</h2>
+                <div id="alertsList" class="empty-state">No alerts yet</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = window.location.origin + '/api';
+        const HUB_URL = window.location.origin + '/hub/admin';
+        let connection = null;
+
+        async function initSignalR() {
+            connection = new signalR.HubConnectionBuilder()
+                .withUrl(HUB_URL)
+                .withAutomaticReconnect()
+                .build();
+
+            connection.on("DeviceConnected", (device) => {
+                console.log("Device connected:", device);
+                refreshDevices();
+            });
+
+            connection.on("UnauthorizedActivityDetected", (activity) => {
+                console.log("Alert:", activity);
+                addAlert(activity);
+                refreshDevices();
+            });
+
+            try {
+                await connection.start();
+                console.log("SignalR connected");
+                refreshDevices();
+            } catch (err) {
+                console.error("SignalR error:", err);
+                setTimeout(initSignalR, 5000);
+            }
+        }
+
+        async function refreshDevices() {
+            try {
+                const response = await fetch(API_URL + '/devices');
+                const devices = await response.json();
+
+                const online = devices.filter(d => d.isOnline).length;
+                const offline = devices.length - online;
+
+                document.getElementById('onlineCount').textContent = online;
+                document.getElementById('offlineCount').textContent = offline;
+
+                let html = '<table><tr><th>Device</th><th>User</th><th>IP</th><th>CPU</th><th>Memory</th><th>Status</th><th>Actions</th></tr>';
+
+                devices.forEach(device => {
+                    const status = device.isOnline ? 'badge-online' : 'badge-offline';
+                    const statusText = device.isOnline ? 'Online' : 'Offline';
+
+                    html += `<tr>
+                        <td>${device.deviceName}</td>
+                        <td>${device.username}</td>
+                        <td>${device.ipAddress}</td>
+                        <td><div class="metric-bar"><div class="metric-fill" style="width: ${device.cpuUsage}%">${device.cpuUsage.toFixed(1)}%</div></div></td>
+                        <td><div class="metric-bar"><div class="metric-fill" style="width: ${device.memoryUsage}%">${device.memoryUsage.toFixed(1)}%</div></div></td>
+                        <td><span class="badge ${status}">${statusText}</span></td>
+                        <td>
+                            ${device.isOnline ? `
+                                <button onclick="powerOff('${device.deviceId}')" class="danger" style="padding: 4px 8px; font-size: 12px;">Power Off</button>
+                            ` : ''}
+                        </td>
+                    </tr>`;
+                });
+
+                html += '</table>';
+                document.getElementById('deviceList').innerHTML = html;
+            } catch (err) {
+                showError("Failed to load devices: " + err.message);
+            }
+        }
+
+        async function powerOff(deviceId) {
+            if (!confirm('Are you sure? System will power off in 30 seconds.')) return;
+
+            try {
+                const command = {
+                    commandId: generateGuid(),
+                    deviceId: deviceId,
+                    type: 0,
+                    parameter: '30',
+                    createdAt: new Date().toISOString(),
+                    retryCount: 0
+                };
+
+                const response = await fetch(API_URL + '/commands', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(command)
+                });
+
+                if (response.ok) {
+                    showSuccess('Power off command sent!');
+                    setTimeout(refreshDevices, 1000);
+                } else {
+                    showError('Failed to send command');
+                }
+            } catch (err) {
+                showError('Error: ' + err.message);
+            }
+        }
+
+        async function powerOffAll() {
+            if (!confirm('CAUTION: Power off ALL devices? 30 second delay enabled.')) return;
+
+            try {
+                const devices = await fetch(API_URL + '/devices/online').then(r => r.json());
+
+                for (const device of devices) {
+                    await powerOff(device.deviceId);
+                    await new Promise(resolve => setTimeout(resolve, 200));
+                }
+
+                showSuccess('Power off commands sent to ' + devices.length + ' devices!');
+            } catch (err) {
+                showError('Error: ' + err.message);
+            }
+        }
+
+        function addAlert(activity) {
+            const list = document.getElementById('alertsList');
+            if (list.classList.contains('empty-state')) {
+                list.innerHTML = '';
+                list.classList.remove('empty-state');
+            }
+
+            const html = `<div class="activity-item">
+                <div class="activity-time">${new Date(activity.detectedAt).toLocaleString()}</div>
+                <div class="activity-desc">
+                    <strong>${activity.deviceId}</strong><br>
+                    ${activity.details}
+                </div>
+            </div>`;
+
+            list.insertAdjacentHTML('afterbegin', html);
+
+            const count = parseInt(document.getElementById('alertCount').textContent) + 1;
+            document.getElementById('alertCount').textContent = count;
+        }
+
+        function showError(msg) {
+            const el = document.getElementById('error');
+            el.textContent = msg;
+            el.style.display = 'block';
+            setTimeout(() => el.style.display = 'none', 5000);
+        }
+
+        function showSuccess(msg) {
+            const el = document.getElementById('success');
+            el.textContent = msg;
+            el.style.display = 'block';
+            setTimeout(() => el.style.display = 'none', 5000);
+        }
+
+        function generateGuid() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                var r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+
+        // Start app
+        initSignalR();
+        setInterval(refreshDevices, 10000);
+    </script>
+</body>
+</html>
